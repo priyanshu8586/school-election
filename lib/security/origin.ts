@@ -22,6 +22,12 @@ export function allowedOrigins(env: Record<string, string | undefined>, requestH
   if (process.env.NODE_ENV !== "production" && requestHost) {
     list.push(`http://${requestHost}`);
   }
+  // On Vercel the platform sets Host from the domain the visitor reached, and a browser cannot make a
+  // cross-site page send a different Host. So "Origin equals this deployment's own https host" is a sound
+  // same-origin test there, and APP_BASE_URL becomes optional (it still works and still applies).
+  if (env.VERCEL && requestHost && /^[a-z0-9.-]+(:\d+)?$/i.test(requestHost)) {
+    list.push(`https://${requestHost.toLowerCase()}`);
+  }
   return list;
 }
 
