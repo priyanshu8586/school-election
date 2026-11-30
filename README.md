@@ -2,7 +2,19 @@
 
 A secure, responsive school election management and online voting platform: public election website, student voting portal, and a separate admin panel, backed by PostgreSQL (Supabase).
 
-**Current status: all 10 phases are written and pass the automated checks listed in `docs/TEST_REPORT.md`. The system has never run against a real Supabase project, no signed-in screen has been used in a browser, and it has had no independent security review. It is not ready for a real election until the staging rehearsal in `docs/DEPLOYMENT.md` is done.** See `PROJECT_PROGRESS.md` for what has and has not been verified.
+**Current status: all 10 phases are written and pass the automated checks listed in `docs/TEST_REPORT.md`. It has been deployed once as a test (Render + a free Supabase project) and the admin panel opened in a phone browser, as the screenshots below show, but a full student voting rehearsal has not been done and it has had no independent security review. It is not ready for a real election until the staging rehearsal in `docs/DEPLOYMENT.md` is done.** See `PROJECT_PROGRESS.md` for what has and has not been verified.
+
+## Admin panel preview
+
+Screenshots from a **test deployment with no real data** (phone browser, admin signed in). They show what the admin panel contains; visitors cannot open these pages without an admin login and a second factor.
+
+| Overview | Students | Houses |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/admin-overview.png" width="240" alt="Admin overview with role and counts"> | <img src="docs/screenshots/admin-students.png" width="240" alt="Add a student form"> | <img src="docs/screenshots/admin-houses.png" width="240" alt="Add a house form"> |
+
+| Positions | Candidates |
+|:--:|:--:|
+| <img src="docs/screenshots/admin-positions.png" width="240" alt="Add a position form"> | <img src="docs/screenshots/admin-candidates.png" width="240" alt="Candidates page"> |
 
 ## Documents
 
