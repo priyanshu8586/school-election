@@ -1,0 +1,11 @@
+{
+  "name": "school-election-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android wrapper (WebView) that opens the School Election website.",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}

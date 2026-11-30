@@ -1,0 +1,9 @@
+{
+  "appId": "in.school.election",
+  "appName": "School Election",
+  "webDir": "www",
+  "server": {
+    "url": "https://school-election-b76i.onrender.com",
+    "cleartext": false
+  }
+}
