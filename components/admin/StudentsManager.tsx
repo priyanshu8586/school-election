@@ -186,12 +186,10 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
       {list.loading ? <Loading /> : list.error ? <Msg kind="error">{list.error}</Msg> : !list.data?.items.length ? <div className="notice"><strong>No students found.</strong></div> : (
         <>
           <div className="table-wrap"><table className="data">
-            <thead><tr><th>Student</th><th>Class</th><th>House</th><th>Account</th><th>Voting</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Student</th><th>Class</th><th>House</th><th>Account</th><th>Voting</th><th>Actions</th><th>Password</th></tr></thead>
             <tbody>{list.data.items.map((s) => (
               <tr key={s.id}>
-                <td><strong>{s.full_name}</strong><br /><span className="muted">{s.student_code}</span>
-                  {secret?.who === s.student_code && <SecretLine password={secret.password} onDone={() => setSecret(null)} />}
-                </td>
+                <td><strong>{s.full_name}</strong><br /><span className="muted">{s.student_code}</span></td>
                 <td>{s.classes?.name}{s.sections ? ` ${s.sections.name}` : ""}</td>
                 <td>{s.houses?.name ?? "—"}</td>
                 <td><span className={`badge ${s.account_status === "active" ? "ok" : ""}`}>{s.account_status}</span></td>
@@ -201,8 +199,10 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { is_eligible: !s.is_eligible }, "Eligibility updated.")}>{s.is_eligible ? "Make ineligible" : "Make eligible"}</button>}
                   {canReset && <button className="btn btn-ghost btn-sm" onClick={() => reset(s)}>Forgot password</button>}
                 </div></td>
+                <td>{secret?.who === s.student_code ? <SecretLine password={secret.password} onDone={() => setSecret(null)} /> : <span className="muted" aria-label="No password shown">—</span>}</td>
               </tr>))}
             </tbody></table></div>
+          <p className="muted" style={{ margin: 0 }}>The Password column fills only after you press &quot;Forgot password&quot; (or add a student) and is never stored. Press &quot;Forgot password&quot; again to get a new one.</p>
           <nav aria-label="Pagination" style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <button className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
             <span className="muted">Page {page} of {pages}</span>
@@ -221,15 +221,13 @@ function SecretLine({ password, onDone }: { password: string; onDone: () => void
     try { await navigator.clipboard.writeText(password); setCopied("ok"); } catch { setCopied("fail"); }
   }
   return (
-    <div className="stack" style={{ marginTop: 8, gap: 6 }}>
-      <span className="muted">Temporary password (shown only now):</span>
-      <code style={{ fontSize: "1.2rem", userSelect: "all", wordBreak: "break-all" }}>{password}</code>
+    <div className="stack" style={{ gap: 6, minWidth: 150 }}>
+      <code style={{ fontSize: "1.1rem", userSelect: "all", wordBreak: "break-all" }}>{password}</code>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>{copied === "ok" ? "Copied" : "Copy password"}</button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>I have noted it</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>{copied === "ok" ? "Copied" : "Copy"}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>Hide</button>
       </div>
       {copied === "fail" && <span className="muted" role="status">Could not copy. Press and hold the password to copy it.</span>}
-      <span className="muted">Never stored. If the student forgets it, press &quot;Forgot password&quot; for a new one.</span>
     </div>
   );
 }
