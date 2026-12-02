@@ -101,7 +101,8 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
         <div className="notice" role="status" style={{ borderColor: "var(--accent)" }}>
           <strong>Temporary password for {secret.who}</strong>
           <code style={{ fontSize: "1.3rem", userSelect: "all" }}>{secret.password}</code>
-          <span className="muted">Shown only once. Give it to the student privately; it cannot be viewed again.</span>
+          <span className="muted">Shown only once. Give it to the student privately. Passwords are never stored, so if the student forgets it, use "Forgot password? Get new one" on their row.</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => { void navigator.clipboard?.writeText(secret.password).then(() => setMsg({ kind: "ok", text: "Password copied." }), () => setMsg({ kind: "error", text: "Could not copy. Press and hold the password to copy it." })); }}>Copy password</button>
           <button className="btn btn-ghost btn-sm" onClick={() => setSecret(null)}>I have noted it</button>
         </div>
       )}
@@ -198,7 +199,7 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
                 <td><div className="row-actions">
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { account_status: s.account_status === "active" ? "suspended" : "active" }, s.account_status === "active" ? "Account suspended." : "Account activated.")}>{s.account_status === "active" ? "Suspend" : "Activate"}</button>}
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { is_eligible: !s.is_eligible }, "Eligibility updated.")}>{s.is_eligible ? "Make ineligible" : "Make eligible"}</button>}
-                  {canReset && <button className="btn btn-ghost btn-sm" onClick={() => reset(s)}>Reset password</button>}
+                  {canReset && <button className="btn btn-ghost btn-sm" onClick={() => reset(s)}>Forgot password? Get new one</button>}
                 </div></td>
               </tr>))}
             </tbody></table></div>
