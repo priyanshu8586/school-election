@@ -101,7 +101,7 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
       {secret && !secretRowVisible && (
         <div className="notice stack" role="status" style={{ borderColor: "var(--accent)" }}>
           <strong>Temporary password for {secret.who}</strong>
-          <SecretLine password={secret.password} onDone={() => setSecret(null)} />
+          <SecretLine password={secret.password} />
         </div>
       )}
       {msg && <Msg kind={msg.kind}>{msg.text}</Msg>}
@@ -199,7 +199,7 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { is_eligible: !s.is_eligible }, "Eligibility updated.")}>{s.is_eligible ? "Make ineligible" : "Make eligible"}</button>}
                   {canReset && <button className="btn btn-ghost btn-sm" onClick={() => reset(s)}>Forgot password</button>}
                 </div></td>
-                <td>{secret?.who === s.student_code ? <SecretLine password={secret.password} onDone={() => setSecret(null)} /> : <span className="muted" aria-label="No password shown">—</span>}</td>
+                <td>{secret?.who === s.student_code ? <SecretLine password={secret.password} /> : <span className="muted" aria-label="No password shown">—</span>}</td>
               </tr>))}
             </tbody></table></div>
           <p className="muted" style={{ margin: 0 }}>The Password column fills only after you press &quot;Forgot password&quot; (or add a student) and is never stored. Press &quot;Forgot password&quot; again to get a new one.</p>
@@ -215,7 +215,7 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
 }
 
 /** Freshly generated temporary password, held only in this browser tab's memory. It is never stored, so it disappears on refresh. */
-function SecretLine({ password, onDone }: { password: string; onDone: () => void }) {
+function SecretLine({ password }: { password: string }) {
   const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
   async function copy() {
     try { await navigator.clipboard.writeText(password); setCopied("ok"); } catch { setCopied("fail"); }
@@ -225,7 +225,6 @@ function SecretLine({ password, onDone }: { password: string; onDone: () => void
       <code style={{ fontSize: "1.1rem", userSelect: "all", wordBreak: "break-all" }}>{password}</code>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>{copied === "ok" ? "Copied" : "Copy"}</button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>Hide</button>
       </div>
       {copied === "fail" && <span className="muted" role="status">Could not copy. Press and hold the password to copy it.</span>}
     </div>
