@@ -33,6 +33,7 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
   const [sec, setSec] = useState({ class_id: "", name: "" });
 
   const sections = useMemo(() => classes.data?.items.find((c) => c.id === form.class_id)?.sections ?? [], [classes.data, form.class_id]);
+  const secretRowVisible = !!secret && !!list.data?.items.some((x) => x.student_code === secret.who);
   const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / (list.data?.pageSize ?? 25)));
 
   async function add(e: React.FormEvent) {
@@ -97,13 +98,10 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
     <div className="container section stack">
       <PageHead eyebrow="Admin" title="Students" intro="Students log in with the Student ID and a temporary password you give them. They must choose a new password at first login." />
 
-      {secret && (
-        <div className="notice" role="status" style={{ borderColor: "var(--accent)" }}>
+      {secret && !secretRowVisible && (
+        <div className="notice stack" role="status" style={{ borderColor: "var(--accent)" }}>
           <strong>Temporary password for {secret.who}</strong>
-          <code style={{ fontSize: "1.3rem", userSelect: "all" }}>{secret.password}</code>
-          <span className="muted">Shown only once. Give it to the student privately. Passwords are never stored, so if the student forgets it, use "Forgot password? Get new one" on their row.</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => { void navigator.clipboard?.writeText(secret.password).then(() => setMsg({ kind: "ok", text: "Password copied." }), () => setMsg({ kind: "error", text: "Could not copy. Press and hold the password to copy it." })); }}>Copy password</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => setSecret(null)}>I have noted it</button>
+          <SecretLine password={secret.password} onDone={() => setSecret(null)} />
         </div>
       )}
       {msg && <Msg kind={msg.kind}>{msg.text}</Msg>}
@@ -191,7 +189,9 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
             <thead><tr><th>Student</th><th>Class</th><th>House</th><th>Account</th><th>Voting</th><th>Actions</th></tr></thead>
             <tbody>{list.data.items.map((s) => (
               <tr key={s.id}>
-                <td><strong>{s.full_name}</strong><br /><span className="muted">{s.student_code}</span></td>
+                <td><strong>{s.full_name}</strong><br /><span className="muted">{s.student_code}</span>
+                  {secret?.who === s.student_code && <SecretLine password={secret.password} onDone={() => setSecret(null)} />}
+                </td>
                 <td>{s.classes?.name}{s.sections ? ` ${s.sections.name}` : ""}</td>
                 <td>{s.houses?.name ?? "—"}</td>
                 <td><span className={`badge ${s.account_status === "active" ? "ok" : ""}`}>{s.account_status}</span></td>
@@ -199,7 +199,7 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
                 <td><div className="row-actions">
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { account_status: s.account_status === "active" ? "suspended" : "active" }, s.account_status === "active" ? "Account suspended." : "Account activated.")}>{s.account_status === "active" ? "Suspend" : "Activate"}</button>}
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { is_eligible: !s.is_eligible }, "Eligibility updated.")}>{s.is_eligible ? "Make ineligible" : "Make eligible"}</button>}
-                  {canReset && <button className="btn btn-ghost btn-sm" onClick={() => reset(s)}>Forgot password? Get new one</button>}
+                  {canReset && <button className="btn btn-ghost btn-sm" onClick={() => reset(s)}>Forgot password</button>}
                 </div></td>
               </tr>))}
             </tbody></table></div>
@@ -210,6 +210,26 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
           </nav>
         </>
       )}
+    </div>
+  );
+}
+
+/** Freshly generated temporary password, held only in this browser tab's memory. It is never stored, so it disappears on refresh. */
+function SecretLine({ password, onDone }: { password: string; onDone: () => void }) {
+  const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
+  async function copy() {
+    try { await navigator.clipboard.writeText(password); setCopied("ok"); } catch { setCopied("fail"); }
+  }
+  return (
+    <div className="stack" style={{ marginTop: 8, gap: 6 }}>
+      <span className="muted">Temporary password (shown only now):</span>
+      <code style={{ fontSize: "1.2rem", userSelect: "all", wordBreak: "break-all" }}>{password}</code>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>{copied === "ok" ? "Copied" : "Copy password"}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>I have noted it</button>
+      </div>
+      {copied === "fail" && <span className="muted" role="status">Could not copy. Press and hold the password to copy it.</span>}
+      <span className="muted">Never stored. If the student forgets it, press &quot;Forgot password&quot; for a new one.</span>
     </div>
   );
 }
