@@ -16,7 +16,7 @@ type Cred = { studentId: string; fullName: string; tempPassword: string };
 const safeCell = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 const csvCell = (v: string) => `"${safeCell(v).replace(/"/g, '""')}"`;
 
-export default function StudentsManager({ canManage, canReset }: { canManage: boolean; canReset: boolean }) {
+export default function StudentsManager({ canManage }: { canManage: boolean }) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -53,13 +53,6 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
     const r = await apiJson("PATCH", `/api/admin/students/${s.id}`, body);
     setMsg(r.ok ? { kind: "ok", text: ok } : { kind: "error", text: r.error });
     if (r.ok) list.reload();
-  }
-  async function reset(s: Student) {
-    if (!window.confirm(`Reset the password for ${s.full_name}? Their old password stops working immediately.`)) return;
-    setSecret(null);
-    const r = await apiJson<{ tempPassword: string }>("POST", `/api/admin/students/${s.id}/reset-password`);
-    if (!r.ok) return setMsg({ kind: "error", text: r.error });
-    setMsg(null); setSecret({ who: s.student_code, password: r.data.tempPassword });
   }
   async function addClass(e: React.FormEvent) {
     e.preventDefault();
@@ -197,12 +190,11 @@ export default function StudentsManager({ canManage, canReset }: { canManage: bo
                 <td><div className="row-actions">
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { account_status: s.account_status === "active" ? "suspended" : "active" }, s.account_status === "active" ? "Account suspended." : "Account activated.")}>{s.account_status === "active" ? "Suspend" : "Activate"}</button>}
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { is_eligible: !s.is_eligible }, "Eligibility updated.")}>{s.is_eligible ? "Make ineligible" : "Make eligible"}</button>}
-                  {canReset && <button className="btn btn-ghost btn-sm" onClick={() => reset(s)}>Forgot password</button>}
                 </div></td>
-                <td>{secret?.who === s.student_code ? <SecretLine password={secret.password} /> : <span className="muted" aria-label="No password shown">—</span>}</td>
+                <td>{secret?.who === s.student_code ? <SecretLine password={secret.password} /> : <span className="muted" aria-label="Password is not shown">—</span>}</td>
               </tr>))}
             </tbody></table></div>
-          <p className="muted" style={{ margin: 0 }}>The Password column fills only after you press &quot;Forgot password&quot; (or add a student) and is never stored. Press &quot;Forgot password&quot; again to get a new one.</p>
+          <p className="muted" style={{ margin: 0 }}>The Password column shows a student's password right after you add them. Passwords are never stored, so copy it before you refresh or leave this page.</p>
           <nav aria-label="Pagination" style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <button className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
             <span className="muted">Page {page} of {pages}</span>
