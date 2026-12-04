@@ -247,16 +247,17 @@ function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { close(); btn.current?.focus(); } };
     const onDown = (e: MouseEvent | TouchEvent) => { if (!(e.target as HTMLElement).closest?.(".row-menu, .row-menu-btn")) close(); };
     window.addEventListener("keydown", onKey); window.addEventListener("mousedown", onDown); window.addEventListener("touchstart", onDown);
-    window.addEventListener("scroll", close, true); window.addEventListener("resize", close);
+    window.addEventListener("scroll", close);
     return () => {
       window.removeEventListener("keydown", onKey); window.removeEventListener("mousedown", onDown); window.removeEventListener("touchstart", onDown);
-      window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close);
     };
   }, [pos]);
   function toggle() {
     if (pos) return close();
     const r = btn.current!.getBoundingClientRect();
-    setPos({ top: Math.min(r.bottom + 6, window.innerHeight - 190), right: Math.max(8, window.innerWidth - r.right) });
+    const vw = document.documentElement.clientWidth;
+    setPos({ top: Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 200)), right: Math.max(8, Math.min(vw - r.right, vw - 210)) });
   }
   return (
     <>

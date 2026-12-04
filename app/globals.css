@@ -243,7 +243,7 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 55%,
 .textarea { min-height: 96px; resize: vertical; }
 .form-grid { display: grid; gap: 0 16px; grid-template-columns: 1fr; }
 @media (min-width: 720px) { .form-grid { grid-template-columns: 1fr 1fr; } .form-grid .wide { grid-column: 1 / -1; } }
-.table-wrap { overflow-x: auto; scrollbar-width: auto; scrollbar-color: var(--ink-soft) transparent; border: 2px solid var(--ink-soft); border-radius: var(--blob); background: var(--surface); }
+.table-wrap { position: relative; overflow-x: auto; scrollbar-width: auto; scrollbar-color: var(--ink-soft) transparent; border: 2px solid var(--ink-soft); border-radius: var(--blob); background: var(--surface); }
 table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 table.data th, table.data td { text-align: left; padding: 12px 14px; border-bottom: 2px dashed var(--border); vertical-align: middle; }
 table.data th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); background: var(--surface-2); }
