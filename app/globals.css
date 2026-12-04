@@ -219,6 +219,23 @@ summary { cursor: pointer; font-weight: 800; min-height: 28px; }
   .reveal { animation: rise 0.5s ease both; }
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 }
+.row-menu { position: fixed; z-index: 60; min-width: 190px; padding: 6px; display: grid; gap: 2px; background: var(--surface); border: 2px solid var(--ink-soft); border-radius: 16px; box-shadow: var(--shadow); transform-origin: top right; }
+.row-menu button { text-align: left; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; }
+.row-menu button:hover, .row-menu button:focus-visible { background: var(--surface-2); transform: translateX(-2px); }
+.row-menu button.danger { color: #b42318; }
+:root[data-theme="dark"] .row-menu button.danger { color: #ff8a80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .row-menu button.danger { color: #ff8a80; } }
+.row-menu-btn { transition: transform 0.2s ease, background 0.15s ease; }
+.row-menu-btn[aria-expanded="true"] { transform: rotate(90deg); background: var(--surface-2); }
+table.data tbody tr { transition: background 0.15s ease; }
+table.data tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .row-menu { animation: menu-pop 0.16s ease both; }
+  @keyframes menu-pop { from { opacity: 0; transform: scale(0.92) translateY(-4px); } to { opacity: 1; transform: none; } }
+  table.data tbody tr { animation: rise 0.4s ease both; }
+  table.data tbody tr:nth-child(2) { animation-delay: 0.04s; } table.data tbody tr:nth-child(3) { animation-delay: 0.08s; }
+  table.data tbody tr:nth-child(4) { animation-delay: 0.12s; } table.data tbody tr:nth-child(n+5) { animation-delay: 0.16s; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ------------------------------------------------------------ admin */

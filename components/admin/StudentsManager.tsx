@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiJson } from "@/components/shared/postJson";
 import { Check, Field, Loading, Msg, PageHead, Select, useFetch } from "./ui";
 
@@ -52,6 +52,12 @@ export default function StudentsManager({ canManage, canCreatePassword }: { canM
   async function patch(s: Student, body: Record<string, unknown>, ok: string) {
     const r = await apiJson("PATCH", `/api/admin/students/${s.id}`, body);
     setMsg(r.ok ? { kind: "ok", text: ok } : { kind: "error", text: r.error });
+    if (r.ok) list.reload();
+  }
+  async function remove(s: Student) {
+    if (!window.confirm(`Delete ${s.full_name} (${s.student_code})? This also removes their login and cannot be undone.`)) return;
+    const r = await apiJson("DELETE", `/api/admin/students/${s.id}`);
+    setMsg(r.ok ? { kind: "ok", text: `${s.student_code} deleted.` } : { kind: "error", text: r.error });
     if (r.ok) list.reload();
   }
   async function createPassword(s: Student) {
@@ -184,7 +190,7 @@ export default function StudentsManager({ canManage, canCreatePassword }: { canM
       {list.loading ? <Loading /> : list.error ? <Msg kind="error">{list.error}</Msg> : !list.data?.items.length ? <div className="notice"><strong>No students found.</strong></div> : (
         <>
           <div className="table-wrap"><table className="data">
-            <thead><tr><th>Student</th><th>Class</th><th>House</th><th>Account</th><th>Voting</th><th>Actions</th><th>Password</th></tr></thead>
+            <thead><tr><th>Student</th><th>Class</th><th>House</th><th>Account</th><th>Voting</th><th>Password</th>{canManage && <th><span className="sr-only">Menu</span></th>}</tr></thead>
             <tbody>{list.data.items.map((s) => (
               <tr key={s.id}>
                 <td><strong>{s.full_name}</strong><br /><span className="muted">{s.student_code}</span></td>
@@ -192,11 +198,12 @@ export default function StudentsManager({ canManage, canCreatePassword }: { canM
                 <td>{s.houses?.name ?? "—"}</td>
                 <td><span className={`badge ${s.account_status === "active" ? "ok" : ""}`}>{s.account_status}</span></td>
                 <td><span className={`badge ${s.is_eligible ? "ok" : ""}`}>{s.is_eligible ? "Eligible" : "Not eligible"}</span></td>
-                <td><div className="row-actions">
-                  {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { account_status: s.account_status === "active" ? "suspended" : "active" }, s.account_status === "active" ? "Account suspended." : "Account activated.")}>{s.account_status === "active" ? "Suspend" : "Activate"}</button>}
-                  {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { is_eligible: !s.is_eligible }, "Eligibility updated.")}>{s.is_eligible ? "Make ineligible" : "Make eligible"}</button>}
-                </div></td>
                 <td>{s.password ? <SecretLine password={s.password} /> : secret?.who === s.student_code ? <SecretLine password={secret.password} /> : canCreatePassword ? <button className="btn btn-ghost btn-sm" onClick={() => createPassword(s)}>Create password</button> : <span className="muted" aria-label="No password stored">—</span>}</td>
+                {canManage && <td><RowMenu label={`Actions for ${s.full_name}`} items={[
+                  { label: s.account_status === "active" ? "Suspend" : "Activate", run: () => patch(s, { account_status: s.account_status === "active" ? "suspended" : "active" }, s.account_status === "active" ? "Account suspended." : "Account activated.") },
+                  { label: s.is_eligible ? "Make ineligible" : "Make eligible", run: () => patch(s, { is_eligible: !s.is_eligible }, "Eligibility updated.") },
+                  { label: "Delete", danger: true, run: () => remove(s) },
+                ]} /></td>}
               </tr>))}
             </tbody></table></div>
           <p className="muted" style={{ margin: 0 }}>The Password column always shows the student's password, even after you reload. Use Copy to share it. Students added before this update show "Create password" once; after that their password stays the same.</p>
@@ -225,5 +232,44 @@ function SecretLine({ password }: { password: string }) {
       </div>
       {copied === "fail" && <span className="muted" role="status">Could not copy. Press and hold the password to copy it.</span>}
     </div>
+  );
+}
+
+type MenuItem = { label: string; run: () => void; danger?: boolean };
+
+/** Three-dot menu. Fixed-position so the scrolling table cannot clip it. */
+function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const close = () => setPos(null);
+  useEffect(() => {
+    if (!pos) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { close(); btn.current?.focus(); } };
+    const onDown = (e: MouseEvent | TouchEvent) => { if (!(e.target as HTMLElement).closest?.(".row-menu, .row-menu-btn")) close(); };
+    window.addEventListener("keydown", onKey); window.addEventListener("mousedown", onDown); window.addEventListener("touchstart", onDown);
+    window.addEventListener("scroll", close, true); window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("keydown", onKey); window.removeEventListener("mousedown", onDown); window.removeEventListener("touchstart", onDown);
+      window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close);
+    };
+  }, [pos]);
+  function toggle() {
+    if (pos) return close();
+    const r = btn.current!.getBoundingClientRect();
+    setPos({ top: Math.min(r.bottom + 6, window.innerHeight - 190), right: Math.max(8, window.innerWidth - r.right) });
+  }
+  return (
+    <>
+      <button ref={btn} type="button" className="icon-btn row-menu-btn" aria-label={label} aria-haspopup="menu" aria-expanded={!!pos} onClick={toggle}>
+        <span aria-hidden="true" style={{ fontSize: "1.4rem", lineHeight: 1, fontWeight: 900 }}>⋮</span>
+      </button>
+      {pos && (
+        <div className="row-menu" role="menu" style={{ top: pos.top, right: pos.right }}>
+          {items.map((it) => (
+            <button key={it.label} type="button" role="menuitem" className={it.danger ? "danger" : undefined} onClick={() => { close(); it.run(); }}>{it.label}</button>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
