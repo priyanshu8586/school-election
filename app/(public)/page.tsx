@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAnnouncements, getElections } from "@/lib/database/public";
 import NotConnected from "@/components/public/NotConnected";
+import Countdown from "@/components/shared/Countdown";
 
 export const revalidate = 60;
 
@@ -15,6 +16,7 @@ export default async function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="reveal">
+            <p className="hero-note">Be heard, one vote at a time.</p>
             <p className="eyebrow">Student elections, done properly</p>
             <h1>Every student gets one voice. One vote. One secret ballot.</h1>
             <p className="lead">Review the candidates, learn how voting works, and cast your vote securely from any device when your election opens.</p>
@@ -29,7 +31,12 @@ export default async function Home() {
               <p className="muted" style={{ marginTop: 12 }}>Election data is not connected yet.</p>
             ) : live ? (
               <div style={{ marginTop: 12 }}>
-                <h2 style={{ fontSize: "1.4rem" }}>{live.name}</h2>
+                <h2 style={{ fontSize: "1.8rem" }}>{live.name}</h2>
+                {live.status === "voting_open" ? (
+                  <Countdown to={live.end_at} label={`Time left to vote in ${live.name}`} doneText="Voting time is over." />
+                ) : new Date(live.start_at).getTime() > Date.now() ? (
+                  <Countdown to={live.start_at} label={`Time until voting opens in ${live.name}`} doneText="Voting is about to open." />
+                ) : null}
                 <p className="muted">Voting: {fmt(live.start_at)} to {fmt(live.end_at)}</p>
                 <span className="pill-status">{live.status.replace(/_/g, " ")}</span>
               </div>
