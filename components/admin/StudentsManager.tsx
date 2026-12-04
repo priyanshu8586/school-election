@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiJson } from "@/components/shared/postJson";
 import { Check, Field, Loading, Msg, PageHead, Select, useFetch } from "./ui";
@@ -237,7 +238,7 @@ function SecretLine({ password }: { password: string }) {
 
 type MenuItem = { label: string; run: () => void; danger?: boolean };
 
-/** Three-dot menu. Fixed-position so the scrolling table cannot clip it. */
+/** Three-dot menu. Rendered in document.body so no table, scroll box or animation can clip it. */
 function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -264,12 +265,12 @@ function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
       <button ref={btn} type="button" className="icon-btn row-menu-btn" aria-label={label} aria-haspopup="menu" aria-expanded={!!pos} onClick={toggle}>
         <span aria-hidden="true" style={{ fontSize: "1.4rem", lineHeight: 1, fontWeight: 900 }}>⋮</span>
       </button>
-      {pos && (
+      {pos && createPortal(
         <div className="row-menu" role="menu" style={{ top: pos.top, right: pos.right }}>
           {items.map((it) => (
             <button key={it.label} type="button" role="menuitem" className={it.danger ? "danger" : undefined} onClick={() => { close(); it.run(); }}>{it.label}</button>
           ))}
-        </div>
+        </div>, document.body,
       )}
     </>
   );

@@ -230,9 +230,9 @@ summary { cursor: pointer; font-weight: 800; min-height: 28px; }
 table.data tbody tr { transition: background 0.15s ease; }
 table.data tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .row-menu { animation: menu-pop 0.16s ease both; }
-  @keyframes menu-pop { from { opacity: 0; transform: scale(0.92) translateY(-4px); } to { opacity: 1; transform: none; } }
-  table.data tbody tr { animation: rise 0.4s ease both; }
+  .row-menu { animation: menu-pop 0.2s cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes menu-pop { from { opacity: 0; transform: scale(0.85) translateY(-8px); } to { opacity: 1; transform: none; } }
+  table.data tbody tr { animation: rise 0.4s ease backwards; }
   table.data tbody tr:nth-child(2) { animation-delay: 0.04s; } table.data tbody tr:nth-child(3) { animation-delay: 0.08s; }
   table.data tbody tr:nth-child(4) { animation-delay: 0.12s; } table.data tbody tr:nth-child(n+5) { animation-delay: 0.16s; }
 }
