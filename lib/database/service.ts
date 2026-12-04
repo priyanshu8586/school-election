@@ -16,4 +16,7 @@ export function createServiceClient(): SupabaseClient | null {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+/** Secret used to derive the password-vault key when PASSWORD_VAULT_KEY is not set. */
+export const vaultSecret = (): string | undefined => process.env.PASSWORD_VAULT_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+
 export const ASSET_BUCKET = "election-assets";

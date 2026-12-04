@@ -7,7 +7,7 @@ type Cls = { id: string; name: string; sections: { id: string; name: string }[] 
 type House = { id: string; name: string; is_active: boolean };
 type Student = {
   id: string; student_code: string; full_name: string; class_id: string; section_id: string | null; house_id: string | null;
-  account_status: string; is_eligible: boolean; classes: { name: string } | null; sections: { name: string } | null; houses: { name: string } | null;
+  account_status: string; is_eligible: boolean; password?: string | null; classes: { name: string } | null; sections: { name: string } | null; houses: { name: string } | null;
 };
 type RowError = { row: number; field: string; message: string };
 type Cred = { studentId: string; fullName: string; tempPassword: string };
@@ -16,7 +16,7 @@ type Cred = { studentId: string; fullName: string; tempPassword: string };
 const safeCell = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 const csvCell = (v: string) => `"${safeCell(v).replace(/"/g, '""')}"`;
 
-export default function StudentsManager({ canManage }: { canManage: boolean }) {
+export default function StudentsManager({ canManage, canCreatePassword }: { canManage: boolean; canCreatePassword: boolean }) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -54,6 +54,11 @@ export default function StudentsManager({ canManage }: { canManage: boolean }) {
     setMsg(r.ok ? { kind: "ok", text: ok } : { kind: "error", text: r.error });
     if (r.ok) list.reload();
   }
+  async function createPassword(s: Student) {
+    const r = await apiJson("POST", `/api/admin/students/${s.id}/reset-password`, {});
+    setMsg(r.ok ? { kind: "ok", text: `Password created for ${s.student_code}.` } : { kind: "error", text: r.error });
+    if (r.ok) list.reload();
+  }
   async function addClass(e: React.FormEvent) {
     e.preventDefault();
     const r = await apiJson("POST", "/api/admin/classes", { kind: "class", name: className });
@@ -89,7 +94,7 @@ export default function StudentsManager({ canManage }: { canManage: boolean }) {
 
   return (
     <div className="container section stack">
-      <PageHead eyebrow="Admin" title="Students" intro="Students log in with the Student ID and a temporary password you give them. They must choose a new password at first login." />
+      <PageHead eyebrow="Admin" title="Students" intro="Students log in with the Student ID and the password shown in the Password column." />
 
       {secret && !secretRowVisible && (
         <div className="notice stack" role="status" style={{ borderColor: "var(--accent)" }}>
@@ -140,8 +145,8 @@ export default function StudentsManager({ canManage }: { canManage: boolean }) {
             )}
             {importState?.creds && (
               <div className="notice">
-                <strong>Save the temporary passwords now.</strong>
-                <span className="muted">They are not stored and cannot be shown again. Keep the file private and delete it after handing out the passwords.</span>
+                <strong>Passwords created.</strong>
+                <span className="muted">You can also see them any time in the Password column. Keep this file private and delete it after handing out the passwords.</span>
                 <button className="btn btn-primary btn-sm" onClick={() => downloadCreds(importState.creds!)}>Download credentials (CSV)</button>
               </div>
             )}
@@ -191,10 +196,10 @@ export default function StudentsManager({ canManage }: { canManage: boolean }) {
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { account_status: s.account_status === "active" ? "suspended" : "active" }, s.account_status === "active" ? "Account suspended." : "Account activated.")}>{s.account_status === "active" ? "Suspend" : "Activate"}</button>}
                   {canManage && <button className="btn btn-ghost btn-sm" onClick={() => patch(s, { is_eligible: !s.is_eligible }, "Eligibility updated.")}>{s.is_eligible ? "Make ineligible" : "Make eligible"}</button>}
                 </div></td>
-                <td>{secret?.who === s.student_code ? <SecretLine password={secret.password} /> : <span className="muted" aria-label="Password is not shown">—</span>}</td>
+                <td>{s.password ? <SecretLine password={s.password} /> : secret?.who === s.student_code ? <SecretLine password={secret.password} /> : canCreatePassword ? <button className="btn btn-ghost btn-sm" onClick={() => createPassword(s)}>Create password</button> : <span className="muted" aria-label="No password stored">—</span>}</td>
               </tr>))}
             </tbody></table></div>
-          <p className="muted" style={{ margin: 0 }}>The Password column shows a student's password right after you add them. Passwords are never stored, so copy it before you refresh or leave this page.</p>
+          <p className="muted" style={{ margin: 0 }}>The Password column always shows the student's password, even after you reload. Use Copy to share it. Students added before this update show "Create password" once; after that their password stays the same.</p>
           <nav aria-label="Pagination" style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <button className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
             <span className="muted">Page {page} of {pages}</span>
@@ -206,7 +211,7 @@ export default function StudentsManager({ canManage }: { canManage: boolean }) {
   );
 }
 
-/** Freshly generated temporary password, held only in this browser tab's memory. It is never stored, so it disappears on refresh. */
+/** A student's password with a Copy button. Never hidden. */
 function SecretLine({ password }: { password: string }) {
   const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
   async function copy() {

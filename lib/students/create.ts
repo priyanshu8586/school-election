@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { studentCodeToEmail } from "@/lib/auth/identity";
 import { generateTempPassword } from "@/lib/auth/temp-password";
+import { storePassword } from "./vault";
 
 export type NewStudent = {
   student_code: string; full_name: string; class_id: string;
@@ -30,12 +31,13 @@ export async function createStudentAccount(
   const { data: row, error } = await db.from("students").insert({
     school_id: schoolId, auth_user_id: user.user.id, student_code: s.student_code, full_name: s.full_name,
     class_id: s.class_id, section_id: s.section_id, house_id: s.house_id,
-    is_eligible: s.is_eligible ?? true, account_status: "active", must_change_password: true,
+    is_eligible: s.is_eligible ?? true, account_status: "active", must_change_password: false,
   }).select("id").single();
 
   if (error || !row) {
     await service.auth.admin.deleteUser(user.user.id);
     return { ok: false, error: error ?? { message: "insert failed" } };
   }
+  await storePassword(service, schoolId, row.id, tempPassword);
   return { ok: true, created: { id: row.id, student_code: s.student_code, tempPassword } };
 }

@@ -1,6 +1,7 @@
 import { audit, dbErrorResponse, errors, guard, json, parseBody } from "@/lib/api/admin";
 import { createServiceClient } from "@/lib/database/service";
 import { createStudentAccount } from "@/lib/students/create";
+import { loadPasswords } from "@/lib/students/vault";
 import { listQuery, studentCreate } from "@/lib/validation/schemas";
 
 const STUDENT_SELECT = "id,student_code,full_name,class_id,section_id,house_id,account_status,is_eligible,must_change_password,created_at,classes(name),sections(name),houses(name)";
@@ -19,7 +20,15 @@ export async function GET(req: Request) {
     .range((page - 1) * pageSize, page * pageSize - 1);
   if (q) query = query.or(`full_name.ilike.%${q}%,student_code.ilike.%${q}%`);
   const { data, error, count } = await query;
-  return error ? dbErrorResponse(error) : json({ items: data, total: count ?? 0, page, pageSize });
+  if (error) return dbErrorResponse(error);
+  // Only staff who manage students or credentials get to see stored passwords.
+  let items: unknown[] = data ?? [];
+  const service = createServiceClient();
+  if (service && (g.ctx.admin.roles.includes("student_manager") || g.ctx.admin.roles.includes("credential_manager") || g.ctx.admin.roles.includes("super_admin"))) {
+    const pw = await loadPasswords(service, (data ?? []).map((r) => r.id));
+    items = (data ?? []).map((r) => ({ ...r, password: pw.get(r.id) ?? null }));
+  }
+  return json({ items, total: count ?? 0, page, pageSize });
 }
 
 export async function POST(req: Request) {

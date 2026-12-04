@@ -2,6 +2,8 @@ import { z } from "zod";
 import { getStudentContext, denial } from "@/lib/auth/session";
 import { clientIp, limiter, LOGIN_WINDOW_MS } from "@/lib/security/rate-limit";
 import { errors, json } from "@/lib/api/response";
+import { createServiceClient } from "@/lib/database/service";
+import { forgetPassword } from "@/lib/students/vault";
 
 const body = z.object({ password: z.string().min(10).max(128) });
 
@@ -18,5 +20,8 @@ export async function POST(req: Request) {
 
   const { error: rpcError } = await ctx.supabase.rpc("complete_password_change");
   if (rpcError) return errors.server();
+  // The student chose their own password, so the stored copy is stale: remove it.
+  const service = createServiceClient();
+  if (service) await forgetPassword(service, ctx.student.id);
   return json({ ok: true });
 }
